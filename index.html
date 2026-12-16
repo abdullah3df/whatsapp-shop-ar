@@ -193,5 +193,27 @@ body{padding-bottom:110px!important}
   new MutationObserver(fix).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
+
+<!-- mobile-fix-v2-2026-12-16 -->
+<style>
+aside.mobile-drawer-fix{transform:translateX(-110%)!important;transition:transform .25s ease!important}
+aside.mobile-drawer-fix.drawer-open{transform:translateX(0)!important}
+</style>
+<script>
+(function(){
+  function setup(){
+    var drawer=document.querySelector('aside');
+    if(!drawer||drawer.dataset.drawerFix) return;
+    drawer.dataset.drawerFix='1'; drawer.classList.add('mobile-drawer-fix'); drawer.classList.remove('drawer-open');
+    document.querySelectorAll('button,a').forEach(function(el){
+      var t=(el.textContent||'').trim();
+      if(t.includes('🛒')&&t.length<40&&!el.dataset.drawerBtn){el.dataset.drawerBtn='1';el.addEventListener('click',function(){setTimeout(function(){drawer.classList.toggle('drawer-open');},0);});}
+      if((t.includes('متابعة التسوق')||t==='×'||t==='✕')&&!el.dataset.drawerClose){el.dataset.drawerClose='1';el.addEventListener('click',function(){drawer.classList.remove('drawer-open');});}
+    });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setup); else setup();
+  setTimeout(setup,500);
+})();
+</script>
 </body>
 </html>
