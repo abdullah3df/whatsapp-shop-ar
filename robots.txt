@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://abdullah3df.github.io/whatsapp-shop-ar/sitemap.xml
