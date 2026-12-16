@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مولّد رابط واتساب + QR مجاناً</title>
+<meta name="description" content="أنشئ رابط واتساب برقمك ورسالة جاهزة، مع رمز QR للطباعة والمشاركة — مجاناً وبدون تسجيل.">
+<style>
+:root{--green:#128c4a;--dark:#0f2a1d;--bg:#f6f7f4;--line:#e4e7e1;--muted:#667085}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:#17211a}
+header{background:var(--dark);color:#fff;text-align:center;padding:30px 18px}
+header h1{margin:0 0 6px;font-size:28px}header p{margin:0;color:#cfe3d6}
+.wrap{max-width:920px;margin:auto;padding:20px 18px 50px;display:grid;grid-template-columns:1fr 320px;gap:18px}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+label{font-weight:700;font-size:14px;display:block;margin:14px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit}
+button{border:0;border-radius:8px;padding:13px 16px;font:inherit;font-weight:700;cursor:pointer;width:100%;margin-top:10px}
+.primary{background:#25d366;color:#06351b;font-size:16px}
+.secondary{background:#eef2ee;color:#17211a}
+.linkbox{direction:ltr;text-align:left;word-break:break-all;background:#f2f6f2;border:1px dashed var(--green);border-radius:8px;padding:12px;font-size:14px;min-height:44px}
+.qr{text-align:center}.qr img{width:240px;height:240px;max-width:100%}
+.muted{color:var(--muted);font-size:14px;line-height:1.7}
+.cta{grid-column:1/-1;background:var(--dark);color:#fff;border-radius:12px;padding:22px;text-align:center}
+.cta a{display:inline-block;background:#f59e0b;color:#111;font-weight:800;text-decoration:none;padding:13px 22px;border-radius:8px;margin-top:8px}
+.ok{color:var(--green);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>💬 مولّد رابط واتساب + QR</h1>
+  <p>رابط محادثة مباشر برقمك ورسالة جاهزة — مجاناً، بدون تسجيل</p>
+</header>
+<main class="wrap">
+  <section class="panel">
+    <label for="country">الدولة</label>
+    <select id="country">
+      <option value="966">السعودية +966</option><option value="971">الإمارات +971</option>
+      <option value="965">الكويت +965</option><option value="974">قطر +974</option>
+      <option value="973">البحرين +973</option><option value="968">عُمان +968</option>
+      <option value="20">مصر +20</option><option value="962">الأردن +962</option>
+      <option value="963">سوريا +963</option><option value="964">العراق +964</option>
+      <option value="212">المغرب +212</option><option value="213">الجزائر +213</option>
+      <option value="216">تونس +216</option><option value="49">ألمانيا +49</option>
+      <option value="">أخرى (اكتب الرقم كاملاً بصيغة دولية)</option>
+    </select>
+    <label for="phone">رقم الواتساب (بدون صفر البداية)</label>
+    <input id="phone" inputmode="tel" placeholder="5xxxxxxxx" autocomplete="tel">
+    <label for="template">رسالة جاهزة (اختياري)</label>
+    <select id="template">
+      <option value="">بدون رسالة</option>
+      <option>مرحباً، أريد الاستفسار عن منتجاتكم</option>
+      <option>مرحباً، أريد طلب منتج</option>
+      <option>مرحباً، أريد حجز موعد</option>
+      <option value="custom">رسالة مخصصة…</option>
+    </select>
+    <textarea id="message" rows="3" placeholder="اكتب رسالتك هنا" hidden></textarea>
+    <label>رابطك</label>
+    <div class="linkbox" id="linkOut">أدخل الرقم ليظهر الرابط هنا</div>
+    <button class="primary" id="copyBtn" type="button">نسخ الرابط</button>
+    <button class="secondary" id="openBtn" type="button">تجربة الرابط</button>
+    <p class="muted" id="status"></p>
+  </section>
+  <section class="panel qr">
+    <h2 style="margin-top:0">رمز QR</h2>
+    <img id="qrImg" alt="رمز QR لرابط الواتساب">
+    <p class="muted">اطبعه على التغليف أو بطاقة المحل،<br>والزبون يمسحه فيفتح المحادثة مباشرة.</p>
+    <button class="secondary" id="dlBtn" type="button">تنزيل QR كصورة</button>
+  </section>
+  <section class="cta">
+    <h2 style="margin:0">عندك منتجات تبيعها؟</h2>
+    <p>حوّل رابط الواتساب إلى متجر كامل: منتجات وسلة وطلب جاهز برسالة واحدة، بدون اشتراك شهري.</p>
+    <a href="index.html">شاهد قالب متجر واتساب العربي</a>
+  </section>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let currentLink="";
+function build(){
+  const cc=$("#country").value;
+  let num=$("#phone").value.replace(/[^\d]/g,"").replace(/^0+/,"");
+  const full=cc+num;
+  const tpl=$("#template").value;
+  $("#message").hidden=tpl!=="custom";
+  const msg=tpl==="custom"?$("#message").value.trim():tpl;
+  if(full.length<8){currentLink="";$("#linkOut").textContent="أدخل الرقم ليظهر الرابط هنا";
+    $("#qrImg").removeAttribute("src");return}
+  currentLink="https://wa.me/"+full+(msg?"?text="+encodeURIComponent(msg):"");
+  $("#linkOut").textContent=currentLink;
+  $("#qrImg").src="https://api.qrserver.com/v1/create-qr-code/?size=480x480&margin=10&data="+encodeURIComponent(currentLink);
+}
+["country","phone","template","message"].forEach(id=>{
+  document.getElementById(id).addEventListener("input",build);
+  document.getElementById(id).addEventListener("change",build);
+});
+$("#copyBtn").onclick=async()=>{
+  if(!currentLink){$("#status").textContent="أدخل رقماً صحيحاً أولاً.";return}
+  try{await navigator.clipboard.writeText(currentLink);
+    $("#status").innerHTML='<span class="ok">تم نسخ الرابط ✓</span>';}
+  catch(e){$("#status").textContent="انسخ الرابط يدوياً من الصندوق أعلاه."}
+};
+$("#openBtn").onclick=()=>{if(currentLink)window.open(currentLink,"_blank")};
+$("#dlBtn").onclick=async()=>{
+  if(!currentLink){$("#status").textContent="أدخل رقماً صحيحاً أولاً.";return}
+  try{
+    const r=await fetch($("#qrImg").src);const b=await r.blob();
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);
+    a.download="whatsapp-qr.png";a.click();URL.revokeObjectURL(a.href);
+  }catch(e){window.open($("#qrImg").src,"_blank")}
+};
+build();
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>متجري — اطلب عبر واتساب</title>
+<meta name="description" content="متجر عربي بسيط: اختر منتجاتك وأرسل طلبك مباشرة عبر واتساب.">
+<style>
+:root{--green:#128c4a;--dark:#0f2a1d;--bg:#f6f7f4;--card:#fff;--muted:#667085;--line:#e4e7e1;--accent:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:#17211a}
+header{background:var(--dark);color:#fff;padding:28px 18px 22px;text-align:center}
+header .logo{font-size:34px}header h1{margin:6px 0 4px;font-size:30px}header p{margin:0;color:#cfe3d6}
+.wrap{max-width:1080px;margin:auto;padding:18px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.tools input{flex:2;min-width:180px}.tools select{flex:1;min-width:140px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;height:160px;object-fit:cover;background:#e9efe9}
+.card .body{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{margin:0;font-size:18px}.desc{color:var(--muted);font-size:14px;flex:1}
+.price{font-weight:800;font-size:18px}.old{color:var(--muted);text-decoration:line-through;font-weight:400;font-size:14px;margin-inline-start:6px}
+button{border:0;border-radius:8px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
+.add{background:var(--green);color:#fff;width:100%}
+.badge{background:#fff3d6;color:#92400e;font-size:12px;padding:3px 8px;border-radius:6px;width:fit-content;font-weight:700}
+#cartBtn{position:fixed;bottom:18px;inset-inline-start:18px;background:var(--dark);color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:20}
+#cartBtn b{background:var(--accent);color:#111;border-radius:6px;padding:1px 8px;margin-inline-start:6px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:30}
+.drawer{position:fixed;top:0;inset-inline-end:0;height:100%;width:min(420px,94vw);background:#fff;z-index:31;transform:translateX(-110%);transition:.25s;padding:18px;overflow:auto}
+[dir=rtl] .drawer{transform:translateX(110%)}
+body.open .overlay{display:block}body.open .drawer{transform:none}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:8px}.qty button{width:34px;height:34px;padding:0;background:#eef2ee}
+.total{font-size:19px;font-weight:800}.muted{color:var(--muted);font-size:14px}
+form{display:grid;gap:10px;margin-top:14px}label{font-weight:700;font-size:14px}
+.wa{background:#25d366;color:#06351b;width:100%;font-size:17px;padding:15px}
+.close{background:#eef2ee;width:100%;margin-top:8px}
+.empty{text-align:center;color:var(--muted);padding:40px 0}
+footer{text-align:center;color:var(--muted);padding:28px 12px 90px;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="logo" id="logo">🛍️</div><h1 id="shopName"></h1><p id="shopTagline"></p></header>
+<main class="wrap">
+  <div class="tools">
+    <input id="search" type="search" placeholder="ابحث عن منتج…">
+    <select id="category" aria-label="التصنيف"></select>
+  </div>
+  <section class="grid" id="products"></section>
+  <p class="empty" id="empty" hidden>لا توجد منتجات مطابقة.</p>
+</main>
+<footer id="footer"></footer>
+<button id="cartBtn" type="button">🛒 السلة <b id="cartCount">0</b></button>
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" aria-label="سلة التسوق">
+  <h2>سلة التسوق</h2>
+  <div id="cartItems"></div>
+  <div class="row"><span>المجموع الفرعي</span><b id="subtotal">0</b></div>
+  <div class="row"><span>رسوم التوصيل</span><b id="delivery">0</b></div>
+  <div class="row total"><span>الإجمالي</span><span id="grandTotal">0</span></div>
+  <form id="checkout">
+    <label>الاسم <input name="name" required placeholder="اسمك الكامل"></label>
+    <label>العنوان <input name="address" required placeholder="المدينة / الحي / الشارع"></label>
+    <label>ملاحظات (اختياري) <textarea name="notes" rows="2" placeholder="أي تفاصيل إضافية"></textarea></label>
+    <button class="wa" type="submit">إرسال الطلب عبر واتساب 💬</button>
+  </form>
+  <button class="close" id="closeCart" type="button">متابعة التسوق</button>
+  <p class="muted">الدفع عند الاستلام أو حسب اتفاقك مع المتجر في المحادثة.</p>
+</aside>
+<script>
+/* ============================================================
+   عدّل هنا فقط — كل إعدادات المتجر والمنتجات في هذا القسم
+   ============================================================ */
+const CONFIG = {
+  shopName: "متجر النور",
+  tagline: "منتجات مختارة بعناية — اطلب عبر واتساب والدفع عند الاستلام",
+  logo: "🛍️",
+  whatsapp: "966500000000",      // رقم واتساب بصيغة دولية بدون + وبدون مسافات
+  currency: "ر.س",
+  deliveryFee: 20,               // رسوم التوصيل (0 = مجاني)
+  freeDeliveryFrom: 200,         // توصيل مجاني للطلبات فوق هذا المبلغ (0 = معطّل)
+  footer: "متجر النور — للطلب والاستفسار راسلنا واتساب في أي وقت",
+  products: [
+    {id:1, name:"عسل سدر طبيعي 500غ", category:"أغذية", price:120, oldPrice:150, badge:"الأكثر مبيعاً", desc:"عسل سدر أصلي من مناحل محلية، بدون إضافات.", img:"https://images.unsplash.com/photo-1587049352846-4a222e784d38?w=600&q=70"},
+    {id:2, name:"تمر سكري فاخر 1كغ", category:"أغذية", price:65, oldPrice:0, badge:"", desc:"تمر سكري درجة أولى، تعبئة محكمة تحفظ الطراوة.", img:"https://images.unsplash.com/photo-1593904308074-e1a8f0f4c7b1?w=600&q=70"},
+    {id:3, name:"قهوة عربية مطحونة 250غ", category:"أغذية", price:45, oldPrice:55, badge:"جديد", desc:"بن هرري محمّص ومطحون طازج مع الهيل.", img:"https://images.unsplash.com/photo-1559056199-641a0ac8b55e?w=600&q=70"},
+    {id:4, name:"زيت زيتون بكر 750مل", category:"أغذية", price:85, oldPrice:0, badge:"", desc:"عصرة أولى على البارد، حموضة منخفضة.", img:"https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=600&q=70"},
+    {id:5, name:"صابون طبيعي باللافندر", category:"عناية", price:25, oldPrice:35, badge:"", desc:"صابون يدوي بزيوت طبيعية، مناسب للبشرة الحساسة.", img:"https://images.unsplash.com/photo-1600857544200-b2f666a9a2ec?w=600&q=70"},
+    {id:6, name:"كريم مرطب بزبدة الشيا", category:"عناية", price:55, oldPrice:0, badge:"الأكثر مبيعاً", desc:"ترطيب عميق بزبدة الشيا وفيتامين E.", img:"https://images.unsplash.com/photo-1556228720-195a672e8a03?w=600&q=70"},
+    {id:7, name:"شمعة معطرة بالعود", category:"منزل", price:40, oldPrice:50, badge:"", desc:"شمع صويا طبيعي برائحة العود، احتراق 35 ساعة.", img:"https://images.unsplash.com/photo-1602874801007-bd458bb1b8b6?w=600&q=70"},
+    {id:8, name:"طقم أكواب قهوة (6 قطع)", category:"منزل", price:75, oldPrice:0, badge:"", desc:"سيراميك مزخرف يدوياً، آمن لغسالة الصحون.", img:"https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?w=600&q=70"}
+  ]
+};
+/* ==================== نهاية التعديل ==================== */
+const $=s=>document.querySelector(s);
+const money=n=>n.toLocaleString("ar-EG")+" "+CONFIG.currency;
+let cart={}; try{cart=JSON.parse(localStorage.getItem("wa_cart")||"{}")}catch(e){cart={}}
+document.title=CONFIG.shopName+" — اطلب عبر واتساب";
+$("#shopName").textContent=CONFIG.shopName;
+$("#shopTagline").textContent=CONFIG.tagline;
+$("#logo").textContent=CONFIG.logo;
+$("#footer").textContent=CONFIG.footer;
+const cats=["الكل",...new Set(CONFIG.products.map(p=>p.category))];
+$("#category").innerHTML=cats.map(c=>`<option>${c}</option>`).join("");
+function renderProducts(){
+  const q=$("#search").value.trim(), cat=$("#category").value;
+  const list=CONFIG.products.filter(p=>(cat==="الكل"||p.category===cat)&&(p.name+p.desc).includes(q));
+  $("#products").innerHTML=list.map(p=>`
+    <article class="card">
+      <img src="${p.img}" alt="${p.name}" loading="lazy" onerror="this.style.display='none'">
+      <div class="body">
+        ${p.badge?`<span class="badge">${p.badge}</span>`:""}
+        <h3>${p.name}</h3><p class="desc">${p.desc}</p>
+        <div class="price">${money(p.price)}${p.oldPrice?`<span class="old">${money(p.oldPrice)}</span>`:""}</div>
+        <button class="add" type="button" onclick="addToCart(${p.id})">أضف إلى السلة</button>
+      </div>
+    </article>`).join("");
+  $("#empty").hidden=list.length>0;
+}
+function totals(){
+  let sub=0,count=0;
+  for(const [id,qty] of Object.entries(cart)){
+    const p=CONFIG.products.find(x=>x.id==id); if(!p)continue;
+    sub+=p.price*qty; count+=qty;
+  }
+  const del=sub===0?0:(CONFIG.freeDeliveryFrom&&sub>=CONFIG.freeDeliveryFrom?0:CONFIG.deliveryFee);
+  return{sub,del,total:sub+del,count};
+}
+function renderCart(){
+  const t=totals();
+  $("#cartCount").textContent=t.count;
+  const items=Object.entries(cart).filter(([,q])=>q>0);
+  $("#cartItems").innerHTML=items.length?items.map(([id,qty])=>{
+    const p=CONFIG.products.find(x=>x.id==id);
+    return `<div class="row"><div><b>${p.name}</b><div class="muted">${money(p.price)} × ${qty}</div></div>
+      <div class="qty"><button type="button" onclick="changeQty(${id},-1)">−</button><b>${qty}</b>
+      <button type="button" onclick="changeQty(${id},1)">+</button></div></div>`;
+  }).join(""):'<p class="empty">السلة فارغة.</p>';
+  $("#subtotal").textContent=money(t.sub);
+  $("#delivery").textContent=t.del===0&&t.sub>0?"مجاني":money(t.del);
+  $("#grandTotal").textContent=money(t.total);
+  try{localStorage.setItem("wa_cart",JSON.stringify(cart))}catch(e){}
+}
+window.addToCart=id=>{cart[id]=(cart[id]||0)+1;renderCart();document.body.classList.add("open")};
+window.changeQty=(id,d)=>{cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];renderCart()};
+$("#search").addEventListener("input",renderProducts);
+$("#category").addEventListener("change",renderProducts);
+$("#cartBtn").onclick=()=>document.body.classList.add("open");
+$("#closeCart").onclick=$("#overlay").onclick=()=>document.body.classList.remove("open");
+$("#checkout").addEventListener("submit",e=>{
+  e.preventDefault();
+  const t=totals();
+  if(t.count===0){alert("السلة فارغة، أضف منتجاً أولاً.");return}
+  const f=new FormData(e.target);
+  const lines=[`طلب جديد من ${CONFIG.shopName}`,"----------------"];
+  for(const [id,qty] of Object.entries(cart)){
+    const p=CONFIG.products.find(x=>x.id==id);
+    lines.push(`• ${p.name} × ${qty} = ${money(p.price*qty)}`);
+  }
+  lines.push("----------------",`المجموع الفرعي: ${money(t.sub)}`,
+    `التوصيل: ${t.del===0?"مجاني":money(t.del)}`,`الإجمالي: ${money(t.total)}`,"",
+    `الاسم: ${f.get("name")}`,`العنوان: ${f.get("address")}`);
+  const notes=(f.get("notes")||"").trim();
+  if(notes)lines.push(`ملاحظات: ${notes}`);
+  window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`,"_blank");
+});
+renderProducts();renderCart();
+</script>
+</body>
+</html>
